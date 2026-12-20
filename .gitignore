@@ -3,3 +3,4 @@
 build/
 dist/
 rules.ini
+belvedere-core/target/
