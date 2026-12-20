@@ -4,19 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Belvedere</title>
-<style>
-  :root { color-scheme: light dark; font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; }
-  body { margin: 0; display: grid; place-items: center; min-height: 100vh; }
-  main { max-width: 32rem; padding: 2rem; }
-  h1 { margin: 0 0 .5rem; font-weight: 600; }
-  p { line-height: 1.5; opacity: .85; }
-</style>
+<link rel="stylesheet" href="app.css">
 </head>
 <body>
+<nav>
+  <h1>Belvedere</h1>
+  <button data-view="rules" class="nav active">Rules</button>
+  <button data-view="activity" class="nav">Activity</button>
+  <button data-view="settings" class="nav">Settings</button>
+  <div class="spacer"></div>
+  <div id="status" class="status"></div>
+</nav>
 <main>
-  <h1>Belvedere is running</h1>
-  <p>Look for the Belvedere icon near the clock. On Windows 11 it may be inside the small arrow (^) menu.</p>
-  <p>Right-click the icon to pause rules or quit. Closing this window keeps Belvedere running.</p>
+  <section id="view-rules"></section>
+  <section id="view-activity" hidden></section>
+  <section id="view-settings" hidden></section>
 </main>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="editor"></dialog>
+<script src="app.js"></script>
 </body>
 </html>

@@ -1,8 +1,13 @@
 // Hide the console window in release builds on Windows.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod commands;
+mod runner;
+mod store;
+
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, WindowEvent};
@@ -11,6 +16,12 @@ use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 /// Shared "paused" flag. The rule runner (later step) reads this.
 #[derive(Clone, Default)]
 pub struct Paused(pub Arc<AtomicBool>);
+
+pub struct AppState {
+    pub store: Mutex<store::Store>,
+    pub paused: Paused,
+    pub running: Mutex<()>,
+}
 
 fn show_main(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
@@ -26,19 +37,45 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
         // Per-user start at login (no admin rights needed).
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec!["--hidden"])))
+        .plugin(tauri_plugin_dialog::init())
+        .invoke_handler(tauri::generate_handler![
+            commands::get_state,
+            commands::save_rule,
+            commands::delete_rule,
+            commands::set_rule_enabled,
+            commands::preview_rule,
+            commands::save_settings,
+            commands::run_now,
+            commands::undo_activity,
+            commands::clear_activity,
+        ])
         .setup(|app| {
             let paused = Paused::default();
-            app.manage(paused.clone());
+            let store = store::Store::load(app.path().app_config_dir()?);
 
-            // Turn on start-at-login the first time only. A later setting will let the user change it.
-            let marker = app.path().app_config_dir()?.join("autostart-initialized");
-            if !marker.exists() {
-                let _ = app.autolaunch().enable();
-                if let Some(dir) = marker.parent() {
-                    let _ = std::fs::create_dir_all(dir);
-                }
-                let _ = std::fs::write(&marker, b"1");
+            // Keep Windows start-at-login in step with the saved setting.
+            let launch = app.autolaunch();
+            let want = store.settings.start_at_login;
+            if want != launch.is_enabled().unwrap_or(false) {
+                let _ = if want { launch.enable() } else { launch.disable() };
             }
+
+            app.manage(AppState { store: Mutex::new(store), paused: paused.clone(), running: Mutex::new(()) });
+
+            // Timer: run all enabled rules every N minutes.
+            let handle = app.handle().clone();
+            std::thread::spawn(move || {
+                let mut last = Instant::now();
+                loop {
+                    std::thread::sleep(Duration::from_secs(5));
+                    let state = handle.state::<AppState>();
+                    let every = state.store.lock().unwrap().settings.check_every_minutes.max(1) as u64;
+                    if last.elapsed() >= Duration::from_secs(every * 60) {
+                        last = Instant::now();
+                        runner::run_all(&state);
+                    }
+                }
+            });
 
             let open = MenuItem::with_id(app, "open", "Open Belvedere", true, None::<&str>)?;
             let pause = CheckMenuItem::with_id(app, "pause", "Pause rules", true, false, None::<&str>)?;
