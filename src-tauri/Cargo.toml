@@ -1,0 +1,15 @@
+[package]
+name = "belvedere"
+version = "2.0.0-dev"
+edition = "2021"
+description = "Belvedere: automatic file rules for Windows"
+license = "GPL-3.0-or-later"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-autostart = "2"
+tauri-plugin-single-instance = "2"
+belvedere-core = { path = "../belvedere-core" }
