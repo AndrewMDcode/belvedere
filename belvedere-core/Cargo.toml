@@ -1,0 +1,18 @@
+[package]
+name = "belvedere-core"
+version = "0.1.0"
+edition = "2021"
+description = "Rule engine for Belvedere: watch folders, match files, plan and apply actions."
+license = "GPL-3.0-or-later"
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+trash = "5"
+thiserror = "1"
+
+[dev-dependencies]
+tempfile = "3"
+filetime = "0.2"

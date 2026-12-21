@@ -1,0 +1,3 @@
+[workspace]
+members = ["belvedere-core", "src-tauri"]
+resolver = "2"

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Belvedere</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<nav>
+  <h1>Belvedere</h1>
+  <button data-view="rules" class="nav active">Rules</button>
+  <button data-view="activity" class="nav">Activity</button>
+  <button data-view="settings" class="nav">Settings</button>
+  <div class="spacer"></div>
+  <div id="status" class="status"></div>
+</nav>
+<main>
+  <section id="view-rules"></section>
+  <section id="view-activity" hidden></section>
+  <section id="view-settings" hidden></section>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="editor"></dialog>
+<script src="app.js"></script>
+</body>
+</html>
